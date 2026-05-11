@@ -83,6 +83,14 @@ where
         Self::new(q - i)
     }
 
+    pub fn to_bytes(self) -> <<P as FieldParams>::Repr as num_traits::ToBytes>::Bytes {
+        (self.value as P::Repr).to_le_bytes()
+    }
+
+    pub fn from_bytes(bytes: &<<P as FieldParams>::Repr as num_traits::FromBytes>::Bytes) -> Self {
+        Self::new(P::Repr::from_le_bytes(bytes))
+    }
+
     pub const fn zero() -> Self {
         Self {
             value: P::ZERO,
@@ -105,6 +113,25 @@ where
 
         Self {
             value: sum,
+            _marker: PhantomData,
+        }
+    }
+}
+
+impl<P: FieldParams> Sub for FiniteField<P>
+where
+    P::Repr: Add<Output = P::Repr> + PartialOrd + Sub<Output = P::Repr>,
+{
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        let rest = if rhs.value > self.value {
+            P::MODULUS + self.value - rhs.value
+        } else {
+            self.value - rhs.value
+        };
+        Self {
+            value: rest,
             _marker: PhantomData,
         }
     }
@@ -214,6 +241,22 @@ mod test {
         // substraction
         assert!(KyberFp::new(1) + KyberFp::minus(1) == KyberFp::new(0));
         assert!(DlithiumFp::new(1) + DlithiumFp::minus(1) == DlithiumFp::new(0));
+    }
+
+    #[test]
+    fn test_field_substraction() {
+        assert!(KyberFp::new(9) - KyberFp::new(1) == KyberFp::new(8));
+        assert!(KyberFp::new(7) - KyberFp::new(3) == KyberFp::new(4));
+        assert!(DlithiumFp::new(9) - DlithiumFp::new(1) == DlithiumFp::new(8));
+        assert!(DlithiumFp::new(7) - DlithiumFp::new(3) == DlithiumFp::new(4));
+        assert!(KyberFp::new(1) - KyberFp::new(1) == KyberFp::new(0));
+        assert!(KyberFp::minus(3) - KyberFp::minus(1) == KyberFp::minus(2));
+        assert!(DlithiumFp::new(1) - DlithiumFp::new(1) == DlithiumFp::new(0));
+        assert!(DlithiumFp::minus(3) - DlithiumFp::minus(1) == DlithiumFp::minus(2));
+        assert!(KyberFp::minus(1) - KyberFp::minus(2) == KyberFp::new(1));
+        assert!(DlithiumFp::minus(1) - DlithiumFp::new(2) == DlithiumFp::minus(3));
+        assert!(KyberFp::new(2) - KyberFp::new(7) == KyberFp::minus(5));
+        assert!(DlithiumFp::new(2) - DlithiumFp::new(7) == DlithiumFp::minus(5));
     }
 
     #[test]

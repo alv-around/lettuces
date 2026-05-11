@@ -53,6 +53,10 @@ where
         }
         Vector(result)
     }
+
+    pub fn sum(self) -> Option<FiniteField<P>> {
+        self.0.into_iter().reduce(|acc, e| acc + e)
+    }
 }
 
 impl<const N: usize, P> PartialEq for Vector<N, P>
@@ -81,6 +85,23 @@ where
         for (i, a) in self.0.into_iter().enumerate() {
             let b = other.0[i];
             array[i] = a + b;
+        }
+        Self(array)
+    }
+}
+
+impl<const N: usize, P> Sub for Vector<N, P>
+where
+    P: FieldParams + PartialEq + Copy,
+    P::Repr: Add<Output = P::Repr> + Sub<Output = P::Repr> + Rem<Output = P::Repr>,
+{
+    type Output = Self;
+
+    fn sub(self, other: Self) -> Self::Output {
+        let mut array = [FiniteField::<_>::zero(); N];
+        for (i, a) in self.0.into_iter().enumerate() {
+            let b = other.0[i];
+            array[i] = a - b;
         }
         Self(array)
     }
@@ -177,6 +198,8 @@ mod tests {
         );
     }
 
+    // TODO: add vector substraction test
+
     #[test]
     fn test_vector_scalar_addition() {
         let mut ones = Vector(ZEROES);
@@ -206,8 +229,8 @@ mod tests {
         let r: Vector<8, KyberParams> = Vector::random(&mut rng);
         let u = r.dot_product(A);
 
-        let us: KyberFp = (u * s).0.into_iter().sum();
-        let rt: KyberFp = (r * t).0.into_iter().sum();
+        let us: KyberFp = (u * s).sum().unwrap();
+        let rt: KyberFp = (r * t).sum().unwrap();
         assert_eq!(us, rt);
     }
 }

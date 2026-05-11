@@ -1,4 +1,5 @@
 #![no_std]
+pub mod encryption;
 pub mod ff;
 pub mod linalg;
 
