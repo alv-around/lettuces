@@ -83,6 +83,7 @@ mod tests {
         assert_eq!(decrypted_msg.unwrap(), message);
     }
 
+    // FIXME: this test should not panic
     #[test]
     #[should_panic]
     fn test_multi_element_encryption() {

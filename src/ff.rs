@@ -2,6 +2,7 @@ use core::fmt;
 use core::iter::Sum;
 use core::marker::PhantomData;
 use core::ops::{Add, Mul, Rem, Sub};
+use num_traits::{FromBytes, ToBytes};
 use rand::Rng;
 use rand::distr::{Distribution, StandardUniform};
 
@@ -45,7 +46,7 @@ pub type DlithiumFp = FiniteField<DlithiumParams>;
 
 pub trait FieldParams {
     /// The underlying storage type (e.g., u16, u32)
-    type Repr: Copy + fmt::Debug + Default + PartialOrd;
+    type Repr: Copy + fmt::Debug + Default + PartialOrd + ToBytes + FromBytes;
     /// The prime modulus (Q)
     const MODULUS: Self::Repr;
     const ZERO: Self::Repr;
@@ -67,7 +68,7 @@ impl<P: FieldParams> fmt::Debug for FiniteField<P> {
 
 impl<P: FieldParams> FiniteField<P>
 where
-    P::Repr: Rem<Output = P::Repr> + Sub<Output = P::Repr>,
+    P::Repr: Rem<Output = P::Repr> + Sub<Output = P::Repr> + ToBytes + FromBytes,
 {
     pub fn new(x: P::Repr) -> Self {
         let value = x % P::MODULUS as P::Repr;
